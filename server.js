@@ -38,10 +38,39 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', student_id: process.env.STUDENT_ID });
 });
 
-// 1. READ: ดึงรายการงานทั้งหมด
+// สรุปจำนวนงานทั้งหมด งานที่เสร็จแล้ว และงานที่ค้างอยู่
+app.get('/api/tasks/stats', async (req, res) => {
+  try {
+    const [rows] = await pool.query(`
+      SELECT
+        COUNT(*) AS total,
+        SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END) AS completed_count,
+        SUM(CASE WHEN completed = 0 THEN 1 ELSE 0 END) AS pending_count
+      FROM tasks
+    `);
+    res.json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ปรับปรุง GET /api/tasks ให้รองรับ ?status=completed หรือ ?status=pending
 app.get('/api/tasks', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM tasks ORDER BY id DESC');
+    const { status } = req.query;
+    let sql = 'SELECT * FROM tasks';
+    const params = [];
+
+    if (status === 'completed') {
+      sql += ' WHERE completed = ?';
+      params.push(1);
+    } else if (status === 'pending') {
+      sql += ' WHERE completed = ?';
+      params.push(0);
+    }
+
+    sql += ' ORDER BY id DESC';
+    const [rows] = await pool.query(sql, params);
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -13,6 +13,7 @@
       <input type="text" id="taskInput" class="form-control" placeholder="พิมพ์ชื่องานที่ต้องการเพิ่ม...">
       <button class="btn btn-primary" onclick="addTask()">เพิ่มงาน</button>
     </div>
+    <div id="statsBar" class="alert alert-secondary text-center mb-3"></div>
     <ul id="taskList" class="list-group"></ul>
   </div>
 
@@ -30,6 +31,12 @@
           <button class="btn btn-sm btn-outline-danger" onclick="deleteTask(${t.id})">ลบ</button>
         </li>
       `).join('');
+
+      // อัปเดตแถบสรุปสถิติ
+      const statsRes = await fetch('/api/tasks/stats');
+      const stats = await statsRes.json();
+      document.getElementById('statsBar').innerText =
+        `ทั้งหมด: ${stats.total} งาน | เสร็จแล้ว: ${stats.completed_count || 0} งาน | ค้างอยู่: ${stats.pending_count || 0} งาน`;
     }
 
     async function addTask() {
@@ -58,26 +65,3 @@
   </script>
 </body>
 </html>
-```[cite: 12, 13]
-
----
-
-### 2. ทดสอบหน้าเว็บและดูแท็บ Network
-1. ตรวจสอบให้แน่ใจว่าเซิร์ฟเวอร์ Node.js ใน PowerShell หน้าต่างที่ 1 ยังเปิดรันอยู่ (`Server running at http://localhost:3000`)
-2. เปิดเบราว์เซอร์ (Chrome หรือ Edge) เข้าไปที่ **`http://localhost:3000`**
-3. กดปุ่ม **`F12`** เพื่อเปิดเครื่องมือสำหรับนักพัฒนา แล้วคลิกที่แท็บ **Network**
-4. ทดลองกดใช้งานหน้าเว็บ:
-   * เพิ่มงานใหม่ 2 รายการ
-   * คลิกที่ชื่องาน 1 รายการเพื่อเปลี่ยนสถานะเป็นเสร็จสิ้น
-   * กดปุ่ม **"ลบ"** 1 รายการ
-
----
-
-### 3. Commit และ Push โค้ดขึ้น GitHub
-กลับมาที่ **PowerShell หน้าต่างที่ 2** (อยู่ที่ `PS C:\cpe_project>`) แล้วพิมพ์คำสั่งทีละบรรทัด:
-```powershell
-cd C:\cpe_project
-git add .
-git commit -m "feat: integrate MySQL database and add frontend UI"
-git push origin main
-git log --oneline -n 1
